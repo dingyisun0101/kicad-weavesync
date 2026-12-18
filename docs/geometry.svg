@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 424" width="1320" height="424">
+<rect width="1320" height="424" fill="#102437"/>
+<g fill="#eaf3f7" font-family="DejaVu Sans, sans-serif" font-size="17">
+<text x="60" y="45" font-size="26" fill="#eaf3f7">WeaveSync   /   Shared parallel spans</text>
+<text x="60" y="91" font-size="17" fill="#eaf3f7">Original copper</text>
+<text x="60" y="221" font-size="17" fill="#eaf3f7">Synchronized offsets</text>
+<path d="M210 104 V324" stroke="#7299b6" stroke-dasharray="3 6"/>
+<text x="195" y="344" font-size="14" fill="#bdd1e2">5 mm</text>
+<path d="M420 104 V324" stroke="#7299b6" stroke-dasharray="3 6"/>
+<text x="405" y="344" font-size="14" fill="#bdd1e2">12 mm</text>
+<path d="M900 104 V324" stroke="#7299b6" stroke-dasharray="3 6"/>
+<text x="885" y="344" font-size="14" fill="#bdd1e2">28 mm</text>
+<path d="M1110 104 V324" stroke="#7299b6" stroke-dasharray="3 6"/>
+<text x="1095" y="344" font-size="14" fill="#bdd1e2">35 mm</text>
+<polyline points="60.0000,128.0000 1260.0000,128.0000" fill="none" stroke="#ffb260" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.5"/>
+<polyline points="60.0000,260.0000 240.7987,260.0000 277.5000,268.8083 352.5000,250.8083 390.7987,260.0000 450.5775,260.0000 555.0000,268.9505 765.0000,250.9505 870.5775,260.0000 930.7987,260.0000 967.5000,268.8083 1042.5000,250.8083 1080.7987,260.0000 1260.0000,260.0000" fill="none" stroke="#ffb260" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.5"/>
+<text x="60" y="393" font-size="18" fill="#ffb260">A    +0.3353 mm</text>
+<polyline points="210.0000,141.5000 1110.0000,141.5000" fill="none" stroke="#65dbcb" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.5"/>
+<polyline points="210.0000,273.5000 239.2013,273.5000 277.5000,282.6917 352.5000,264.6917 389.2013,273.5000 450.0000,273.5000 555.0000,282.5000 765.0000,264.5000 870.0000,273.5000 929.2013,273.5000 967.5000,282.6917 1042.5000,264.6917 1079.2013,273.5000 1110.0000,273.5000" fill="none" stroke="#65dbcb" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.5"/>
+<text x="285" y="393" font-size="18" fill="#65dbcb">B    +0.3353 mm</text>
+<polyline points="420.0000,155.0000 900.0000,155.0000" fill="none" stroke="#cbabff" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.5"/>
+<polyline points="420.0000,287.0000 449.4225,287.0000 555.0000,296.0495 765.0000,278.0495 869.4225,287.0000 900.0000,287.0000" fill="none" stroke="#cbabff" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.5"/>
+<text x="510" y="393" font-size="18" fill="#cbabff">C    +0.0513 mm</text>
+<text x="810" y="393" font-size="18" fill="#eaf3f7">Minimum group gap    0.3000 mm</text>
+</g></svg>
