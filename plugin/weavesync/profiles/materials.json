@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "source": "Altera AN 613 table 3, nominal warp and fill counts per inch. Confirm construction with the fabricator.",
+  "url": "https://docs.altera.com/r/docs/683883/current/an-613-pcb-stackup-design-considerations-for-altera-fpgas/fiberglass-weave-composition",
+  "counts_per_inch": {"106": [56,56], "1080": [60,47], "2116": [60,58], "7628": [44,31]}
+}

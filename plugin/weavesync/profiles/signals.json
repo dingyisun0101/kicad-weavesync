@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "source": "WeaveSync illustrative routing preferences. These are editable design assumptions, not interface specifications or skew limits.",
+  "presets": {
+    "Clock": {"extra_ps": 5, "min_angle_deg": 3},
+    "LVDS": {"extra_ps": 4, "min_angle_deg": 4},
+    "DDR": {"extra_ps": 3, "min_angle_deg": 5},
+    "Ethernet": {"extra_ps": 3, "min_angle_deg": 5},
+    "USB": {"extra_ps": 2.5, "min_angle_deg": 6},
+    "PCIe": {"extra_ps": 2, "min_angle_deg": 7}
+  }
+}
