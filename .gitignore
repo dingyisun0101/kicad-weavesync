@@ -1,0 +1,19 @@
+# Python environments, build products and tool caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# KiCad local state and backups. Keep board and project fixtures versioned.
+*.kicad_prl
+*.kicad_pro-bak
+*.kicad_pcb-bak
+*-backups/
+~*.lck
