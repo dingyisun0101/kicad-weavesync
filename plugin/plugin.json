@@ -7,7 +7,7 @@
   "actions": [{
     "identifier": "weavesync.route",
     "name": "WeaveSync",
-    "description": "Preview synchronized zigzags on selected parallel tracks",
+    "description": "Preview synchronized zigzag or sine routes on parallel tracks",
     "show-button": true,
     "scopes": ["pcb"],
     "entrypoint": "main.py",

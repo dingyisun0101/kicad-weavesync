@@ -17,6 +17,7 @@ from weavesync.core import RoutingError
 from weavesync.electrical import Policy
 from weavesync.kicad.adapter import Editor
 from weavesync.routing import Settings, plan
+from weavesync.waveforms import WAVEFORMS
 
 
 def drc(folder: Path, name: str, content: str):
@@ -37,7 +38,8 @@ def lines(tracks):
     )
 
 
-def check(path: Path, folder: Path):
+def check(path: Path, folder: Path, waveform: str):
+    cfg = Settings(waveform=waveform)
     e = Editor()
     b = e.board
     original = Path(__file__).resolve().parents[1] / "examples" / "weave-lab.kicad_pcb"
@@ -60,14 +62,14 @@ def check(path: Path, folder: Path):
         snap = e.capture()
         if name == "BLOCK_P":
             try:
-                plan(snap, Settings(), policy)
+                plan(snap, cfg, policy)
             except RoutingError as exc:
                 assert "keepout" in str(exc)
             else:
                 raise AssertionError("A blocked pair was accepted")
             assert b.get_as_string() == baseline
             continue
-        out = plan(snap, Settings(), replace(policy, orientation=12) if name == "ROT_P" else policy)
+        out = plan(snap, cfg, replace(policy, orientation=12) if name == "ROT_P" else policy)
         assert b.get_as_string() == baseline
         if name == "PAIR_P":
             b.clear_selection()
@@ -113,5 +115,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixture", type=Path)
     parser.add_argument("report_folder", type=Path)
+    parser.add_argument("--waveform", choices=WAVEFORMS, default="zigzag")
     args = parser.parse_args()
-    check(args.fixture, args.report_folder)
+    check(args.fixture, args.report_folder, args.waveform)

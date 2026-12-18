@@ -12,6 +12,7 @@ from .core import Plan, RoutingError
 from .electrical import MATERIALS, SIGNALS, Policy, phase_budget
 from .kicad.adapter import EDITOR_ERRORS, Editor
 from .routing import Settings, plan
+from .waveforms import WAVEFORMS
 
 INK = "#142939"
 TEAL = "#0c746c"
@@ -212,6 +213,7 @@ class Dialog:
         self.fields = ttk.Frame(left)
         self.fields.pack(fill="x")
         self.heading("01    ROUTING MODE")
+        self.field("waveform", "Waveform", "Zigzag", tuple(w.title() for w in WAVEFORMS))
         self.field("mode", "Control", "Signal profile", ("Signal profile", FREQUENCY, MANUAL))
         self.field("signal", "Signal", "LVDS", tuple(SIGNALS))
         self.field("budget", "Extra delay · ps", "4")
@@ -229,7 +231,7 @@ class Dialog:
         self.field("fill", "Fill pitch · mm", "")
         self.field("orientation", "Warp angle · deg", "0")
         self.field("delay", "Unit delay · ps/mm", "6")
-        self.heading("03    LAYOUT LIMITS")
+        self.heading("03    LAYOUT LIMITS", "limits")
         for name, label, value in (
             ("neighbor", "Max. neighbor gap", "0.55"),
             ("clearance", "Copper gap · mm", "0.20"),
@@ -327,8 +329,15 @@ class Dialog:
             and self.val("material") != "Custom"
         ):
             self.inputs["material"].set("Custom")
+        if key == "waveform":
+            kind = "chord" if self.val(key) == "Sine" else "angle"
+            self.rows["angle"][0].configure(text=f"Min. {kind} · deg")
+            self.rows["aim"][0].configure(text=f"Target {kind} · deg")
         if key == "mode":
             mode = self.val(key)
+            self.rows["limits"][0].configure(
+                text=("02" if mode == MANUAL else "03") + "    LAYOUT LIMITS"
+            )
             for keys, show in (
                 ("signal budget", mode == "Signal profile"),
                 ("ghz phase aim", mode == FREQUENCY),
@@ -416,6 +425,7 @@ class Dialog:
             number("amp") if manual else 0.3,
             int(self.val("periods")) if manual else 1,
             number("edge"),
+            waveform=self.val("waveform").lower(),
         )
         cfg.check()
         if manual:
@@ -454,7 +464,7 @@ class Dialog:
             self.canvas.original = False
             self.canvas.fit()
             self.caption.configure(
-                text=f"{len(result.edits)} runs    /    {len(result.patterns)} shared spans"
+                text=f"{self.val('waveform')}    /    {len(result.edits)} runs    /    {len(result.patterns)} shared span{'s' if len(result.patterns) != 1 else ''}"
             )
             added = defaultdict(float)
             gaps = defaultdict(lambda: float("inf"))
@@ -473,7 +483,7 @@ class Dialog:
                     values=(
                         net,
                         f"{extra:+.5f}",
-                        f"{extra * policy.delay:.3f}" if policy else "—",
+                        f"{extra * policy.delay:.3f}" if policy else "n/a",
                         f"{gaps[net]:.4f}",
                     ),
                     tags=(str(i),),
@@ -482,6 +492,8 @@ class Dialog:
                 f"{p.periods}×  ±{p.amplitude:.3f} mm at {p.angle:.2f}°"
                 for p in result.patterns[:4]
             )
+            if cfg.waveform == "sine":
+                spans = "Peak-to-trough chord   ·   " + spans
             self.details.configure(
                 text=spans
                 + ("   …" if len(result.patterns) > 4 else "")

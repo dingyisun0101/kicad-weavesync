@@ -36,6 +36,23 @@ three tracks. The third row is rotated 12° and already crosses the default
 weave. Try a 12° warp setting to align it. The fourth row forces an obstacle
 check. The bottom pair is deliberately blocked and should stay unchanged.
 
+## Waveform
+
+Use **Waveform → Sine** for smooth waves or keep **Zigzag** for straight
+diagonal legs. Either waveform works with all three routing controls.
+Changing the waveform clears the previous preview. Click **Preview** again
+before applying. In Engineering mode, try Sine with 0.60 mm amplitude and
+two periods on the upper pair.
+
+The sine centerline eases into and out of the straight leads. Each trace
+uses many short, editable segments. The minimum and target angles refer to
+the chord joining a peak to the next trough. The instantaneous slope passes
+through zero at the peaks. Check the resulting extra delay in the preview,
+since a sine wave adds more length than a zigzag with the same amplitude
+and period. If the turns are too tight for the group, reduce the amplitude
+or number of periods. No improvement in electrical skew over zigzag routing
+has been measured.
+
 ## Design inputs
 
 - **Signal profile** supplies an editable extra-delay allowance and minimum

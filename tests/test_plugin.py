@@ -80,17 +80,26 @@ def test_dialog(tmp_path, monkeypatch):
     d.inputs["material"].set("2116")
     d.preview()
     assert d.canvas.result and len(d.table.get_children()) == 2
+    assert d.canvas.result.patterns[0].waveform == "zigzag"
+    d.inputs["waveform"].set("Sine")
+    assert d.canvas.result is None and d.apply_button.instate(["disabled"])
+    d.preview()
+    assert d.canvas.result.patterns[0].waveform == "sine"
+    assert "chord" in d.details.cget("text")
     d.save_layer()
     assert d.file.is_file()
     d.inputs["mode"].set(FREQUENCY)
     assert not d.canvas.result
     d.preview()
-    assert d.canvas.result
+    assert d.canvas.result.patterns[0].waveform == "sine"
     d.inputs["ghz"].set("2000")
     d.preview()
     assert not d.canvas.result
     d.inputs["mode"].set(MANUAL)
     d.preview()
+    assert d.canvas.result.patterns[0].waveform == "sine"
+    assert d.canvas.result.patterns[0].periods == 2
+    assert d.table.item(d.table.get_children()[0], "values")[2] == "n/a"
     d.original.set(True)
     d.toggle()
     d.apply()
