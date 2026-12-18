@@ -61,3 +61,16 @@ Manual mode specifies an amplitude and a whole number of periods per span.
 A clearance failure or missing input is never an instruction to change one
 lane independently. Inspect the preview and run the board's own design-rule
 checker after applying.
+
+## Frequency mode
+
+The target tilt is a routing preference relative to the straight run. The
+default 7° is editable. For a treated baseline D and remaining extra length
+B = budget / unit delay − length already added, the ideal delay limit caps
+the target at acos(D / (D + B)). This follows from the length of an angled
+leg. Candidate sweeps closest to that capped target are tried first, with
+less added length and fewer bends breaking ties. Crossing constraints and
+the final rounded length budget still take precedence. If an earlier span
+uses too much of the shared budget the planner retries the whole selection
+at minimum feasible sweep. This is a bounded search rather than a proof
+that no other routing exists.

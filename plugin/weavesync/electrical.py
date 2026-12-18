@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import dataclass, replace
-from math import atan2, cos, hypot, isfinite, radians, sin, tan
+from math import acos, atan2, cos, hypot, isfinite, radians, sin, tan
 from pathlib import Path
 
 from .core import EPS, Group, RoutingError
@@ -43,8 +43,11 @@ class Policy:
     angle: float = 5
     crossings: float = 3
     limit: float = 1.1
+    preferred_angle: float | None = None
 
     def check(self):
+        if self.preferred_angle is not None and not self.angle <= self.preferred_angle <= 45:
+            raise RoutingError("Target angle must be between the minimum angle and 45°.")
         if (
             not all(
                 isfinite(v) and v > 0
@@ -60,8 +63,8 @@ class Policy:
     def summary(self) -> str:
         return (
             f"Warp/fill {self.warp:.3f}/{self.fill:.3f} mm at {self.orientation:g}° · "
-            f"≥ {self.crossings:g} pitches · ≥ {self.angle:g}° · "
-            f"extra delay ≤ {self.budget:.3g} ps at {self.delay:g} ps/mm"
+            f"min {self.crossings:g} pitches · min {self.angle:g}° · "
+            f"delay limit {self.budget:.3g} ps at {self.delay:g} ps/mm"
         )
 
     def _crosses(self, g: Group, x: float, y: float) -> bool:
@@ -78,7 +81,7 @@ class Policy:
     def already_crosses(self, g: Group) -> bool:
         return self._crosses(g, g.end - g.start, 0.0)
 
-    def candidates(self, g: Group, cfg: Settings) -> list[Settings]:
+    def candidates(self, g: Group, cfg: Settings, remaining: float | None = None) -> list[Settings]:
         """Enumerate whole periods with the least feasible sweep, then wider alternatives."""
         span = g.end - g.start - 2 * cfg.lead
         if span <= EPS:
@@ -89,6 +92,14 @@ class Policy:
         # shallowest leg has to overcome the existing misalignment as well.
         primary = self.warp if c >= s else self.fill
         delta = atan2(min(c, s), max(c, s))
+        # In frequency mode aim for the requested tilt up to the angle the
+        # remaining flight-time allowance supports. Always keep the minimum
+        # feasible sweep in the candidate set for obstacles and tight boards.
+        aim = 0.0
+        if self.preferred_angle is not None:
+            allowance = self.budget / self.delay if remaining is None else max(0.0, remaining)
+            available = acos(span / (span + allowance))
+            aim = tan(min(available, radians(self.preferred_angle)))
         options = []
         for n in range(1, 201):
             x = span / (2 * n)
@@ -98,12 +109,12 @@ class Policy:
             )
             if target > x + EPS:
                 break
-            for w in (target, 1.2 * target, 1.5 * target):
-                if w > 2 * self.limit + EPS or w > x + EPS:
+            for w in sorted({target, 1.2 * target, 1.5 * target, min(x * aim, 2 * self.limit)}):
+                if w < target - EPS or w > 2 * self.limit + EPS or w > x + EPS:
                     continue
                 if all(self._crosses(g, x, sign * w) for sign in (-1, 1)):
-                    options.append((round(w / x, 9), n, w))
-        return [replace(cfg, periods=n, amplitude=w / 2) for _, n, w in sorted(options)]
+                    options.append((round(abs(aim - w / x), 9), round(w / x, 9), n, w))
+        return [replace(cfg, periods=n, amplitude=w / 2) for _, _, n, w in sorted(options)]
 
     def check_added(self, added: dict[str, float], spent: dict[str, float]):
         for net, extra in added.items():

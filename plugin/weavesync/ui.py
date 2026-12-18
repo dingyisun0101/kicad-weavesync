@@ -170,6 +170,7 @@ class Dialog:
     def __init__(self, root: Tk, editor: Editor):
         self.root, self.editor = root, editor
         self.snapshot = None
+        self.setting_material = False
         self.inputs = {}
         self.rows = {}
         root.title("WeaveSync  ·  " + editor.board.name)
@@ -216,6 +217,7 @@ class Dialog:
         self.field("budget", "Extra delay · ps", "4")
         self.field("ghz", "Frequency · GHz", "5")
         self.field("phase", "Extra phase · deg", "5")
+        self.field("aim", "Target angle · deg", "7")
         self.field("angle", "Min. angle · deg", "4")
         self.field("limit", "Max. amplitude · mm", "1.1")
         self.field("cross", "Traverse · pitches", "3")
@@ -310,16 +312,26 @@ class Dialog:
             profile = SIGNALS[self.val(key)]
             self.inputs["angle"].set(profile["min_angle_deg"])
             self.inputs["budget"].set(profile["extra_ps"])
-        if key == "material" and self.val(key) in MATERIALS:
-            for k, v in zip(("warp", "fill"), MATERIALS[self.val(key)], strict=True):
-                self.inputs[k].set(f"{v:.6f}")
-        if key in ("warp", "fill") and self.val("material") == PICK and self.val(key):
+        if key == "material" and self.val(key) != "Custom":
+            self.setting_material = True
+            try:
+                values = MATERIALS.get(self.val(key))
+                for i, k in enumerate(("warp", "fill")):
+                    self.inputs[k].set(f"{values[i]:.6f}" if values else "")
+            finally:
+                self.setting_material = False
+        if (
+            key in ("warp", "fill")
+            and not self.setting_material
+            and self.val(key)
+            and self.val("material") != "Custom"
+        ):
             self.inputs["material"].set("Custom")
         if key == "mode":
             mode = self.val(key)
             for keys, show in (
                 ("signal budget", mode == "Signal profile"),
-                ("ghz phase", mode == FREQUENCY),
+                ("ghz phase aim", mode == FREQUENCY),
                 ("angle limit cross layer material warp fill orientation delay", mode != MANUAL),
                 ("amp periods", mode == MANUAL),
             ):
@@ -359,7 +371,8 @@ class Dialog:
             if self.file != old_file and self.file.exists():
                 saved = json.loads(self.file.read_text(encoding="utf-8"))
                 for key in LAYER_FIELDS:
-                    self.inputs[key].set(saved[key])
+                    if self.val(key) != saved[key]:
+                        self.inputs[key].set(saved[key])
             self.preview()
         except EDITOR_ERRORS as exc:
             self.reset(str(exc) or type(exc).__name__)
@@ -423,6 +436,7 @@ class Dialog:
             number("angle"),
             number("cross"),
             number("limit"),
+            number("aim") if mode == FREQUENCY else None,
         )
         policy.check()
         return cfg, policy

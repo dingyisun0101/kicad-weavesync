@@ -1,9 +1,9 @@
 """Offset a common path, validate rounded copper, then assemble one edit per run."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import combinations, pairwise
-from math import atan, cos, degrees, isfinite, tan
+from math import atan, cos, degrees, isfinite, pi, tan
 
 from shapely import LineString, STRtree
 from shapely.geometry.base import BaseGeometry
@@ -88,7 +88,7 @@ def paths(g: Group, cfg: Settings, sign: int = 1) -> tuple[Pattern, dict[Run, tu
         raise RoutingError("Span too short for both straight leads.")
     step = (b - a) / (2 * cfg.periods)
     angle = atan(2 * cfg.amplitude / step)
-    if angle > 0.7853981634:
+    if angle > pi / 4 + 1e-12:
         raise RoutingError("Slope exceeds 45°. Reduce amplitude or periods.")
     center = (g.runs[0].offset + g.runs[-1].offset) / 2
     result = {}
@@ -154,6 +154,18 @@ def _assemble(g: Group, run: Run, pieces: list[tuple[Point, ...]]) -> Edit:
 
 def plan(board: Snapshot, cfg: Settings, policy=None) -> Plan:
     """Find feasible candidates per interval. Any unresolved conflict blocks the whole plan."""
+    if policy and policy.preferred_angle is not None:
+        policy.check()
+        try:
+            return _plan(board, cfg, policy)
+        except RoutingError:
+            # A first span may have consumed the next span's budget. Retry
+            # the whole request at minimum feasible sweep, never part of it.
+            return _plan(board, cfg, replace(policy, preferred_angle=None))
+    return _plan(board, cfg, policy)
+
+
+def _plan(board: Snapshot, cfg: Settings, policy) -> Plan:
     cfg.check()
     groups = detect(board, cfg.neighbor)
     world = Surroundings(board, groups[0].runs[0].track.layer)
@@ -169,7 +181,11 @@ def plan(board: Snapshot, cfg: Settings, policy=None) -> Plan:
         if policy and policy.already_crosses(group):
             notes.append("A span already crosses the weave at a suitable angle. Left unchanged.")
             continue
-        choices = policy.candidates(group, cfg) if policy else [cfg]
+        if policy:
+            remaining = policy.budget / policy.delay - max(spent[r.track.net] for r in group.runs)
+            choices = policy.candidates(group, cfg, remaining)
+        else:
+            choices = [cfg]
         failure = "No candidate meets the weave traversal and angle constraints."
         found = False
         for choice in choices:
@@ -200,6 +216,11 @@ def plan(board: Snapshot, cfg: Settings, policy=None) -> Plan:
     if not patterns:
         raise RoutingError("Already angled across the weave. No routing changes needed.")
     edits = tuple(_assemble(groups[0], r, ps) for r, ps in pieces.items())
+    if policy:
+        actual: dict[str, float] = defaultdict(float)
+        for e in edits:
+            actual[e.run.track.net] += e.extra
+        policy.check_added(actual, {})
     for e, f in combinations(edits, 2):
         # The complete runs include the joins between adjacent patterns.
         clearance = (

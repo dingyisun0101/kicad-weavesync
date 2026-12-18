@@ -44,3 +44,19 @@ def test_whole_net_budget():
     s = Snapshot((a, b, c), frozenset("a"))
     with pytest.raises(RoutingError, match="P needs"):
         plan(s, Settings(), replace(policy, budget=0.25))
+
+
+def test_frequency_steers_geometry_and_respects_grid_budget():
+    angles = []
+    for ghz in (5, 20):
+        p = replace(policy, budget=phase_budget(ghz, 5), preferred_angle=7)
+        result = plan(board, Settings(), p)
+        angles.append(result.patterns[0].angle)
+        assert max(e.extra for e in result.edits) * p.delay <= p.budget + 0.00003
+    assert angles[0] == pytest.approx(7)
+    assert 3 < angles[1] < angles[0]
+
+
+def test_invalid_frequency_target_must_not_fall_back():
+    with pytest.raises(RoutingError, match="Target angle"):
+        plan(board, Settings(), replace(policy, preferred_angle=1))
