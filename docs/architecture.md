@@ -9,7 +9,8 @@ owns mutable IPC objects. The rest of the planner works in millimeters.
 | `core.py` | Board observations, group membership, offsets, geometry units and proposed edits |
 | `detection.py` | Merge compatible split segments, find neighbors and split at membership changes |
 | `electrical.py` and `profiles/` | Material inputs, signal presets, phase allowance and candidate sweeps |
-| `routing.py` | Perpendicular offsets, clearance search, joins and final plan validation |
+| `waveforms.py` | Zigzag and sine centerlines, offset vectors and sine length estimation |
+| `routing.py` | Group geometry, clearance search, joins and final plan validation |
 | `kicad/adapter.py` | IPC snapshot, identity checks, transaction and rollback |
 | `ui.py` | Board-specific preferences, review, comparison and apply |
 
@@ -23,7 +24,7 @@ lateral position. The neighbor limit is an edge-to-edge distance. Every
 proposed span contains a selected run. An unrelated distant track cannot
 split a span.
 
-The solver searches at most 200 periods, beginning with the lowest-cost
+The selected waveform applies to the whole request. The solver searches at most 200 periods, beginning with the lowest-cost
 candidate for the selected mode. Try both orientations. Check the actual
 grid-rounded centerlines and copper radii against a Shapely spatial index.
 Entry and exit vertices are intersections of offset lines. Keep endpoints

@@ -1,12 +1,28 @@
 # Release candidate verification
 
-WeaveSync 0.1.0rc1 was exercised on Ubuntu 26.04.1 x86-64 with KiCad 10.0.8,
+WeaveSync 0.1.0rc2 was exercised on Ubuntu 26.04.1 x86-64 with KiCad 10.0.8,
 Python 3.13, kicad-python 0.9.3 and Shapely 2.2.0. The tests used a fresh
 KiCad profile on a separate X11 display and a disposable copy of the included
 board. The editor loaded the extracted manual-install ZIP and launched the
 action from its toolbar.
 
-## Results
+## Waveform checks in 0.1.0rc2
+
+Both **Sine** and **Zigzag** passed the editor checks below. Each was
+installed from the release candidate archive and exercised against the
+same synthetic board. For each shape the baseline and all four edited boards
+had zero DRC violations and zero unconnected items. The blocked pair remained
+unchanged. The regression suite includes sampled sine error, offset spacing
+on rotated pairs, timing, tight curvature rejection and preview invalidation.
+
+The [toolbar preview](sine-preview.png) shows frequency mode. In a separate
+[manual example](kicad-sine.png), the 40 mm pair used 0.95 mm amplitude and
+three periods. The editor returned 218 track segments per trace including
+the two leads, a length of 42.027189 mm on both traces and a minimum copper
+gap of 0.399999 mm. One Undo restored the baseline. The measurements describe
+the edited geometry, with no claim of improved physical skew.
+
+## Editor checks
 
 | Fixture or action | Observed result |
 | --- | --- |
@@ -27,7 +43,7 @@ and zero unconnected items. The [bus screenshot](kicad-bus.png) shows the
 copper in the editor. The [frequency preview](preview.png) shows the
 configuration used for comparison.
 
-On a 40 mm pair with nominal 2116 weave, a 5° allowance, 7° target tilt and
+For the zigzag reference in 0.1.0rc1, on a 40 mm pair with nominal 2116 weave, a 5° allowance, 7° target tilt and
 6 ps/mm layer delay, the 5 GHz preview gave 6.60° and 0.25389 mm extra per
 trace. At 20 GHz it gave 4.47° and 0.11574 mm. After applying the 20 GHz
 case from the toolbar, both measured centerline lengths were 40.115741 mm,
@@ -49,7 +65,8 @@ display, a single test editor instance and its IPC socket. Run the following
 with the copy's absolute path and a new report directory.
 
 ```sh
-PYTHONPATH=plugin python tools/check_editor.py /tmp/fixture.kicad_pcb /tmp/weavesync-reports
+PYTHONPATH=plugin python tools/check_editor.py /tmp/fixture.kicad_pcb /tmp/weavesync-zigzag --waveform zigzag
+PYTHONPATH=plugin python tools/check_editor.py /tmp/fixture.kicad_pcb /tmp/weavesync-sine --waveform sine
 ```
 
 This test creates temporary edits and sends Ctrl+Z to the test window with

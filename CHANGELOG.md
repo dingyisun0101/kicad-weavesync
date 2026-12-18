@@ -1,5 +1,15 @@
 # WeaveSync release notes
 
+## 0.1.0rc2
+
+- Select **Sine** or **Zigzag** independently of the routing control.
+  Zigzag remains the default. All lanes follow the same waveform.
+- Sine routes use perpendicular offsets, eased end transitions and short
+  straight segments. The crossing angle refers to the chord between extrema.
+- The frequency planner accounts for the longer sine path, and the final
+  timing check uses the actual grid-rounded copper length.
+- Both waveforms passed the [KiCad fixture checks](docs/verification.md).
+
 ## 0.1.0rc1
 
 First release candidate for KiCad 10 PCB Editor. The action detects adjacent
