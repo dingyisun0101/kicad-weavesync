@@ -1,6 +1,6 @@
 # WeaveSync implementation plan
 
-**Proposed for review** · Initial target: KiCad 10 PCB Editor, Python and the
+**Approved scope** · Initial target: KiCad 10 PCB Editor, Python and the
 [KiCad IPC API](https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/for-addon-developers/).
 
 The first release will take an existing selection, find shared straight runs

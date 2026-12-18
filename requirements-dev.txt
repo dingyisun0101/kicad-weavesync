@@ -1,0 +1,7 @@
+-r plugin/requirements.txt
+pytest>=8
+hypothesis>=6
+ruff>=0.12
+pyright>=1.1.405
+jsonschema>=4
+pillow>=11
