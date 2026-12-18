@@ -3,7 +3,7 @@
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from itertools import combinations, pairwise
-from math import atan, cos, degrees, isfinite, pi, tan
+from math import atan, degrees, isfinite
 
 from shapely import LineString, STRtree
 from shapely.geometry.base import BaseGeometry
@@ -21,6 +21,7 @@ from .core import (
     length,
 )
 from .detection import detect
+from .waveforms import WAVEFORMS, centerline, offset_vectors
 
 
 @dataclass(frozen=True)
@@ -33,8 +34,11 @@ class Settings:
     amplitude: float = 0.3
     periods: int = 2
     edge: float = 0.5
+    waveform: str = "zigzag"
 
     def check(self):
+        if self.waveform not in WAVEFORMS:
+            raise RoutingError(f"Unknown waveform {self.waveform!r}.")
         if not all(
             isfinite(v) and v > 0
             for v in (self.neighbor, self.clearance, self.lead, self.amplitude, self.edge)
@@ -66,7 +70,7 @@ class Surroundings:
         t = run.track
         original = LineString([line.coords[0], line.coords[-1]])
         search = max(cfg.edge, cfg.clearance) + self.margin + t.width / 2
-        for i in sorted(self.tree.query(line.union(original).envelope.buffer(search))):
+        for i in sorted(self.tree.query(line.envelope.buffer(search))):
             shape, radius, uid, net, label, edge = self.items[i]
             if uid and uid in excluded:
                 continue
@@ -88,18 +92,17 @@ def paths(g: Group, cfg: Settings, sign: int = 1) -> tuple[Pattern, dict[Run, tu
         raise RoutingError("Span too short for both straight leads.")
     step = (b - a) / (2 * cfg.periods)
     angle = atan(2 * cfg.amplitude / step)
-    if angle > pi / 4 + 1e-12:
-        raise RoutingError("Slope exceeds 45°. Reduce amplitude or periods.")
     center = (g.runs[0].offset + g.runs[-1].offset) / 2
+    extent = max(abs(r.offset - center) + r.track.width / 2 for r in g.runs)
+    guide = centerline(cfg.waveform, b - a, sign * cfg.amplitude, cfg.periods, extent)
+    vectors = tuple(offset_vectors(guide))
     result = {}
     for r in g.runs:
         d = r.offset - center
-        shift = -sign * d * tan(angle / 2)
-        vertices = [(a + shift, r.offset)]
-        for j in range(2 * cfg.periods):
-            peak = sign * cfg.amplitude * (1 if j % 2 == 0 else -1)
-            vertices.append((a + (j + 0.5) * step, center + peak + d / cos(angle)))
-        vertices.append((b + shift, r.offset))
+        vertices = [
+            (a + x + d * nx, center + y + d * ny)
+            for (x, y), (nx, ny) in zip(guide, vectors, strict=True)
+        ]
         if (
             vertices[0][0] <= g.start + EPS
             or vertices[-1][0] >= g.end - EPS
@@ -119,7 +122,9 @@ def paths(g: Group, cfg: Settings, sign: int = 1) -> tuple[Pattern, dict[Run, tu
                 f"Insufficient group gap between {p.track.net} and {q.track.net} ({gap:.4f} mm)."
             )
         minimum = min(gap, minimum)
-    return Pattern(g, a, b, cfg.amplitude, cfg.periods, degrees(angle), minimum), result
+    return Pattern(
+        g, a, b, cfg.amplitude, cfg.periods, degrees(angle), minimum, cfg.waveform
+    ), result
 
 
 def _assemble(g: Group, run: Run, pieces: list[tuple[Point, ...]]) -> Edit:
@@ -186,7 +191,7 @@ def _plan(board: Snapshot, cfg: Settings, policy) -> Plan:
             choices = policy.candidates(group, cfg, remaining)
         else:
             choices = [cfg]
-        failure = "No candidate meets the weave traversal and angle constraints."
+        failure = None
         found = False
         for choice in choices:
             for sign in (1, -1):
@@ -200,7 +205,10 @@ def _plan(board: Snapshot, cfg: Settings, policy) -> Plan:
                     if policy:
                         policy.check_added(added, spent)
                 except RoutingError as err:
-                    failure = str(err)
+                    # Preserve the reason the best candidate failed. Later,
+                    # denser patterns may hit unrelated curvature limits.
+                    if failure is None:
+                        failure = str(err)
                     continue
                 patterns.append(pattern)
                 for r, points in curves.items():
@@ -212,6 +220,7 @@ def _plan(board: Snapshot, cfg: Settings, policy) -> Plan:
             if found:
                 break
         if not found:
+            failure = failure or "No candidate meets the weave traversal and angle constraints."
             raise RoutingError(f"Cannot route {group.end - group.start:.2f} mm span. {failure}")
     if not patterns:
         raise RoutingError("Already angled across the weave. No routing changes needed.")

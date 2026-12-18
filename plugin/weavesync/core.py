@@ -122,6 +122,7 @@ class Pattern:
     periods: int
     angle: float
     gap: float
+    waveform: str = "zigzag"
 
 
 @dataclass(frozen=True)

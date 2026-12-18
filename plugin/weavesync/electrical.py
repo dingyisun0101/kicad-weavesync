@@ -2,11 +2,12 @@
 
 import json
 from dataclasses import dataclass, replace
-from math import acos, atan2, cos, hypot, isfinite, radians, sin, tan
+from math import acos, atan2, cos, hypot, isfinite, pi, radians, sin, tan
 from pathlib import Path
 
 from .core import EPS, Group, RoutingError
 from .routing import Settings
+from .waveforms import sine_slope_limit
 
 
 def _profile(file):
@@ -98,8 +99,13 @@ class Policy:
         aim = 0.0
         if self.preferred_angle is not None:
             allowance = self.budget / self.delay if remaining is None else max(0.0, remaining)
-            available = acos(span / (span + allowance))
-            aim = tan(min(available, radians(self.preferred_angle)))
+            cap = (
+                sine_slope_limit(allowance / span)
+                if cfg.waveform == "sine"
+                else tan(acos(span / (span + allowance)))
+            )
+            aim = min(cap, tan(radians(self.preferred_angle)))
+        max_slope = 2 / pi if cfg.waveform == "sine" else 1.0
         options = []
         for n in range(1, 201):
             x = span / (2 * n)
@@ -107,10 +113,10 @@ class Policy:
                 (self.crossings * primary + x * min(c, s)) / max(c, s),
                 x * tan(delta + radians(self.angle)),
             )
-            if target > x + EPS:
+            if target > x * max_slope + EPS:
                 break
             for w in sorted({target, 1.2 * target, 1.5 * target, min(x * aim, 2 * self.limit)}):
-                if w < target - EPS or w > 2 * self.limit + EPS or w > x + EPS:
+                if w < target - EPS or w > 2 * self.limit + EPS or w > x * max_slope + EPS:
                     continue
                 if all(self._crosses(g, x, sign * w) for sign in (-1, 1)):
                     options.append((round(abs(aim - w / x), 9), round(w / x, 9), n, w))

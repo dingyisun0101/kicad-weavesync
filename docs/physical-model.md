@@ -74,3 +74,34 @@ the final rounded length budget still take precedence. If an earlier span
 uses too much of the shared budget the planner retries the whole selection
 at minimum feasible sweep. This bounded search cannot prove
 that no other routing exists.
+
+## Sine waveform
+
+For n whole periods over distance D, set k = 2πn / D. In local coordinates
+the common centerline is y = A sin(kx), with amplitude A, between the first
+and last extrema. Over the opening quarter period use
+y = A(1 − cos(2kx)) / 2. Reflect that transition through the midpoint for
+the last quarter. This keeps the endpoints on the baseline, matches the
+horizontal leads with zero analytic slope, and retains exactly n crests and
+n troughs. The planner can reflect the whole waveform to avoid obstacles.
+
+The pitch and angle tests refer to the chord between opposite extrema,
+with L = D / (2n) and W = 2A. The local tangent is horizontal at the extrema.
+The maximum slope is Ak = πW / (2L) and is limited to 1 (45°). The maximum
+curvature is 2Ak² on the end transitions. Reject any group whose outer
+copper extent from the common axis reaches the corresponding radius.
+
+KiCad receives an offset polyline. At m equal steps per quarter wave,
+the interpolation bound max|y″| times step² / 8 is Aπ² / (16m²). Choose
+at least eight steps per quarter and keep that bound at or below 0.002 mm
+on the centerline before rounding. Intersect adjacent offset chords at
+each vertex. Validate the resulting gaps, obstacles and lengths on the
+actual 1 nm grid. The first and last finite chords approximate the smooth
+joins, so the output has small angular steps.
+
+In frequency mode the ideal length ratio is the mean of
+sqrt(1 + (Ak cos u)²) over a quarter cycle. The two end transitions have
+the same mean. Estimate this ratio at 32 midpoint samples and use bisection
+to cap the requested chord slope by the remaining delay budget. The rounded
+copper length is the final timing check. No electrical improvement over the
+zigzag waveform is assumed.
