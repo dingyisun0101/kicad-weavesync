@@ -1,0 +1,35 @@
+name: WeaveSync checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            plugin/requirements.txt
+      - name: Install development requirements
+        run: python -m pip install -r requirements-dev.txt
+      - name: Check sources
+        run: |
+          ruff check plugin tools tests
+          ruff format --check plugin tools tests
+          pyright
+      - name: Test the planner, dialog and archive
+        run: WEAVESYNC_UI_TEST=1 xvfb-run -a python -m pytest -q
+      - name: Verify example and package
+        run: |
+          PYTHONPATH=plugin python tools/visualize_geometry.py
+          git diff --exit-code -- docs/geometry.svg
+          python tools/package_plugin.py
+          cd dist && sha256sum -c *.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WeaveSync
+          path: dist/

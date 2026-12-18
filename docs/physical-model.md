@@ -72,5 +72,5 @@ leg. Candidate sweeps closest to that capped target are tried first, with
 less added length and fewer bends breaking ties. Crossing constraints and
 the final rounded length budget still take precedence. If an earlier span
 uses too much of the shared budget the planner retries the whole selection
-at minimum feasible sweep. This is a bounded search rather than a proof
+at minimum feasible sweep. This bounded search cannot prove
 that no other routing exists.
