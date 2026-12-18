@@ -1,0 +1,17 @@
+{
+  "$schema": "https://go.kicad.org/api/schemas/v1",
+  "identifier": "com.github.dingyisun0101.weavesync",
+  "name": "WeaveSync",
+  "description": "Route adjacent PCB traces together across the fiberglass weave.",
+  "runtime": {"type": "python", "min_version": "3.11"},
+  "actions": [{
+    "identifier": "weavesync.route",
+    "name": "WeaveSync",
+    "description": "Preview synchronized zigzags on selected parallel tracks",
+    "show-button": true,
+    "scopes": ["pcb"],
+    "entrypoint": "main.py",
+    "icons-light": ["icons/weave-24.png", "icons/weave-48.png"],
+    "icons-dark": ["icons/weave-24.png", "icons/weave-48.png"]
+  }]
+}

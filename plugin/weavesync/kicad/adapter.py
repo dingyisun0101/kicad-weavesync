@@ -5,6 +5,7 @@ from hashlib import sha256
 from itertools import pairwise
 
 from kipy import board_types as bt
+from kipy import errors
 from kipy.geometry import Vector2
 from kipy.kicad import KiCad
 from kipy.proto.board.board_types_pb2 import BoardLayer
@@ -14,6 +15,15 @@ from shapely import Point as Dot
 from ..core import Obstacle, Plan, Point, RoutingError, Snapshot, Track
 
 NM = 1_000_000
+EDITOR_ERRORS = (
+    errors.ApiError,
+    errors.ConnectionError,
+    errors.FutureVersionError,
+    ValueError,
+    RuntimeError,
+    OSError,
+    KeyError,
+)
 
 
 def _mm(v) -> Point:
@@ -46,7 +56,12 @@ def _obstacles(board, layer, tracks):
         yield Obstacle(shape, "pad " + p.net.name, net=p.net.name)
     for v in board.get_vias():
         yield Obstacle(
-            Dot(_mm(v.position)).buffer(v.diameter / (2 * NM) + 0.001, quad_segs=64),
+            Dot(_mm(v.position)).buffer(
+                max(max(layer.size.x, layer.size.y) for layer in v.padstack.copper_layers)
+                / (2 * NM)
+                / 0.9999,
+                quad_segs=64,
+            ),
             "via " + v.net.name,
             net=v.net.name,
         )
@@ -181,4 +196,9 @@ class Editor:
         except Exception:
             b.drop_commit(commit)
             raise
-        b.push_commit(commit, "WeaveSync: route parallel traces")
+        try:
+            b.push_commit(commit, "WeaveSync: route parallel traces")
+        except EDITOR_ERRORS as exc:
+            raise RoutingError(
+                f"Commit status unknown. Inspect the board before retrying. {exc}"
+            ) from exc
